@@ -1,25 +1,10 @@
-version: "3.8"
+# Mongo: docker compose up mongo
+# Prod (build + node / serve): docker compose --profile prod up --build
+# Dev (nodemon + CRA):         docker compose --profile dev up --build
 
 services:
-  backend:
-    build: ./backend
-    container_name: todolist-backend
-    ports:
-      - "4000:4000"
-    volumes:
-      - ./backend:/app
-    environment:
-      - NODE_ENV=production
-      - PORT=4000
-      - MONGO_URI=mongodb://mongo:27017/todolist
-    depends_on:
-      - mongo
-    networks:
-      - todolist-network
-    mem_limit: 200m
-    memswap_limit: 250m
-
   mongo:
+    restart: unless-stopped
     image: mongo:6
     container_name: todolist-mongo
     volumes:
@@ -31,7 +16,30 @@ services:
     ports:
       - "27017:27017"
 
+  backend:
+    restart: unless-stopped
+    profiles: ["prod"]
+    build: ./backend
+    container_name: todolist-backend
+    ports:
+      - "4000:4000"
+    volumes:
+      - ./backend:/backend
+    working_dir: /backend
+    environment:
+      - NODE_ENV=production
+      - PORT=4000
+      - URI=mongodb://mongo:27017/todolist
+    depends_on:
+      - mongo
+    networks:
+      - todolist-network
+    mem_limit: 200m
+    memswap_limit: 250m
+
   frontend:
+    restart: unless-stopped
+    profiles: ["prod"]
     build: ./frontend
     container_name: todolist-frontend
     ports:
@@ -42,6 +50,58 @@ services:
       - todolist-network
     mem_limit: 120m
     memswap_limit: 150m
+
+  backend-dev:
+    profiles: ["dev"]
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.dev
+    container_name: todolist-backend-dev
+    ports:
+      - "4000:4000"
+    volumes:
+      - ./backend:/backend
+      - /backend/node_modules
+    working_dir: /backend
+    environment:
+      - NODE_ENV=development
+      - PORT=4000
+    depends_on:
+      - mongo
+    networks:
+      - todolist-network
+    mem_limit: 8g
+    memswap_limit: 8g
+    stdin_open: true
+    tty: true
+
+  frontend-dev:
+    profiles: ["dev"]
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    container_name: todolist-frontend-dev
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./frontend:/frontend
+      - /frontend/node_modules
+    working_dir: /frontend
+    environment:
+      - HOST=0.0.0.0
+      - WATCHPACK_POLLING=true
+      - BROWSER=none
+      # CRA/Webpack в контейнере нуждается в ~1.5–2G; иначе OOM и «exited too early»
+      - NODE_OPTIONS=--max-old-space-size=2048
+      - GENERATE_SOURCEMAP=false
+    depends_on:
+      - backend-dev
+    networks:
+      - todolist-network
+    mem_limit: 8g
+    memswap_limit: 8g
+    stdin_open: true
+    tty: true
 
 volumes:
   mongo_todolist_data:
