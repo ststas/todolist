@@ -1,0 +1,16 @@
+# Installed inside the image by npm install; host modules are macOS builds
+node_modules
+npm-debug.log*
+
+# Built inside the image by npm run build
+build
+
+# Secrets and local settings must never end up in the image
+.env
+.env.*
+
+# Dev-only files
+Dockerfile*
+.dockerignore
+.git
+.DS_Store
