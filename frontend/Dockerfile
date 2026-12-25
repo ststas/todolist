@@ -1,5 +1,6 @@
-# Stage 1: build the React app with Node.js
-FROM node:24-alpine AS build
+# Stage 1: build the React app with Node.js. The result is static files, the
+# same for every CPU, so build once on the build machine's own platform
+FROM --platform=$BUILDPLATFORM node:24-alpine AS build
 
 WORKDIR /frontend
 
